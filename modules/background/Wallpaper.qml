@@ -13,27 +13,63 @@ Item {
 
     property string source: Wallpapers.current
     property CachingImage current
+    property CachingImage pending
     property bool completed
     readonly property bool ready: current?.status === Image.Ready
-    readonly property bool transitioning: ready && current.opacity < 1
+    readonly property bool transitioning: !!pending || (ready && current.opacity < 1)
+
+    function clearImage(image: CachingImage): void {
+        if (image)
+            image.destroy();
+    }
+
+    function promotePending(image: CachingImage): void {
+        if (pending !== image || image.status !== Image.Ready)
+            return;
+
+        const previous = current;
+        current = image;
+        pending = null;
+        image.fadeIn();
+        if (previous)
+            previous.fadeOutAndDestroy();
+    }
+
+    function syncSource(): void {
+        clearImage(pending);
+        pending = null;
+
+        if (!source) {
+            clearImage(current);
+            current = null;
+            return;
+        }
+
+        const next = imgComp.createObject(root, {
+            path: source
+        });
+        if (!next) {
+            console.warn("caelestia.background.wallpaper", "Failed to create wallpaper image");
+            return;
+        }
+
+        pending = next;
+        if (next.status === Image.Error) {
+            pending = null;
+            next.destroy();
+        } else {
+            promotePending(next);
+        }
+    }
 
     onSourceChanged: {
-        if (!source)
-            current = null;
-        else
-            current = imgComp.createObject(this, {
-                path: source
-            });
+        if (completed)
+            syncSource();
     }
 
     Component.onCompleted: {
-        if (source)
-            Qt.callLater(() => {
-                current = imgComp.createObject(this, {
-                    path: source
-                });
-                completed = true;
-            });
+        completed = true;
+        syncSource();
     }
 
     Loader {
@@ -110,15 +146,34 @@ Item {
 
             anchors.fill: parent
 
+            // Full-screen wallpapers are not reused often enough to keep in
+            // the process-wide image cache. This also bounds memory after
+            // repeated wallpaper changes.
+            cache: false
             opacity: 0
+
+            function fadeIn(): void {
+                fadeInAnim.stop();
+                opacity = 0;
+                fadeInAnim.start();
+            }
+
+            function fadeOutAndDestroy(): void {
+                fadeInAnim.stop();
+                fadeOutAnim.start();
+            }
 
             onStatusChanged: {
                 if (status === Image.Ready)
-                    anim.start();
+                    root.promotePending(img);
+                else if (status === Image.Error && root.pending === img) {
+                    root.pending = null;
+                    img.destroy();
+                }
             }
 
             Anim on opacity {
-                id: anim
+                id: fadeInAnim
 
                 type: Anim.SlowEffects
                 running: false
@@ -126,10 +181,20 @@ Item {
                 to: 1
             }
 
-            Timer {
-                running: root.current !== img && root.current?.status === Image.Ready
-                interval: anim.duration
-                onTriggered: img.destroy()
+            SequentialAnimation {
+                id: fadeOutAnim
+
+                running: false
+
+                Anim {
+                    target: img
+                    property: "opacity"
+                    type: Anim.SlowEffects
+                    to: 0
+                }
+                ScriptAction {
+                    script: img.destroy()
+                }
             }
         }
     }

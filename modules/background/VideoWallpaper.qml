@@ -9,18 +9,28 @@ Item {
     property string source
     readonly property bool ready: output.videoSink.videoSize.width > 0 && output.videoSink.videoSize.height > 0
 
+    function shouldPlay(): bool {
+        return visible && !!source && !GameMode.enabled;
+    }
+
     function syncPlayback(): void {
-        if (visible && source && !GameMode.enabled) {
-            if (player.playbackState !== MediaPlayer.PlayingState)
-                player.play();
-        } else {
+        if (!shouldPlay()) {
             player.pause();
+            return;
         }
+
+        if (player.playbackState !== MediaPlayer.PlayingState)
+            player.play();
     }
 
     onVisibleChanged: syncPlayback()
     onSourceChanged: syncPlayback()
     Component.onCompleted: syncPlayback()
+    Component.onDestruction: {
+        player.stop();
+        player.videoOutput = null;
+        player.source = "";
+    }
 
     Connections {
         function onEnabledChanged(): void {
@@ -35,6 +45,7 @@ Item {
 
         anchors.fill: parent
         fillMode: VideoOutput.PreserveAspectCrop
+        endOfStreamPolicy: VideoOutput.KeepLastFrame
     }
 
     MediaPlayer {
