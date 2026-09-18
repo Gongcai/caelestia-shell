@@ -24,7 +24,10 @@ Item {
     }
 
     onVisibleChanged: syncPlayback()
-    onSourceChanged: syncPlayback()
+    // Do not sync from root.onSourceChanged: that handler runs before the
+    // player's source binding is re-evaluated, so play() would be a no-op on
+    // the old media and the new one would stay stopped. The player's own
+    // sourceChanged fires after the new source is applied.
     Component.onCompleted: syncPlayback()
     Component.onDestruction: {
         player.stop();
@@ -56,6 +59,7 @@ Item {
         audioOutput: null
         loops: MediaPlayer.Infinite
 
+        onSourceChanged: root.syncPlayback()
         onErrorOccurred: (error, errorString) => console.warn(`Failed to play video wallpaper: ${errorString}`)
     }
 }
