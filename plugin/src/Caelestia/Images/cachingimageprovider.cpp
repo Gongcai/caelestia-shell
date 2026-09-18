@@ -2,10 +2,12 @@
 
 #include "imagecacher.hpp"
 
+#include <algorithm>
 #include <qfileinfo.h>
 #include <qimage.h>
 #include <qimagereader.h>
 #include <qloggingcategory.h>
+#include <qpainter.h>
 #include <qrunnable.h>
 #include <qthreadpool.h>
 
@@ -14,6 +16,72 @@ Q_LOGGING_CATEGORY(lcCProv, "caelestia.images.cacheprovider", QtInfoMsg)
 namespace caelestia::images {
 
 namespace {
+
+QImage readScaledImage(const QString& path, const QSize& size, ImageCacher::FillMode fillMode, QString& error) {
+    QImageReader reader(path);
+    const QSize metadataSize = reader.size();
+    const bool hasMetadataSize = metadataSize.isValid() && !metadataSize.isEmpty();
+    QImage image;
+
+    QSize sourceSize = metadataSize;
+    QSize imageSize = size;
+    if (!hasMetadataSize) {
+        // A few image plugins do not expose dimensions before decoding. Keep
+        // those formats working, while the common raster path stays bounded.
+        image = reader.read();
+        if (image.isNull()) {
+            error = QStringLiteral("Failed to decode source: ") + path;
+            return {};
+        }
+        sourceSize = image.size();
+    }
+
+    switch (fillMode) {
+    case ImageCacher::FillMode::Crop:
+        imageSize = sourceSize.scaled(size, Qt::KeepAspectRatioByExpanding);
+        break;
+    case ImageCacher::FillMode::Fit:
+        imageSize = sourceSize.scaled(size, Qt::KeepAspectRatio);
+        break;
+    case ImageCacher::FillMode::Stretch:
+        break;
+    }
+
+    // Ask the decoder for the final intermediate size. This keeps a large
+    // source image out of memory when the item only needs a thumbnail.
+    if (hasMetadataSize) {
+        reader.setScaledSize(imageSize);
+        image = reader.read();
+        if (image.isNull()) {
+            // Preserve support for image plugins that expose dimensions but
+            // do not implement scaled decoding.
+            image = QImage(path);
+            if (image.isNull()) {
+                error = QStringLiteral("Failed to decode source: ") + path;
+                return {};
+            }
+        }
+    }
+
+    if (image.size() != imageSize)
+        image = image.scaled(imageSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    image.convertTo(QImage::Format_ARGB32);
+
+    if (fillMode == ImageCacher::FillMode::Stretch)
+        return image;
+
+    if (fillMode == ImageCacher::FillMode::Crop) {
+        const int x = std::max(0, (image.width() - size.width()) / 2);
+        const int y = std::max(0, (image.height() - size.height()) / 2);
+        return image.copy(x, y, size.width(), size.height());
+    }
+
+    QImage canvas(size, QImage::Format_ARGB32);
+    canvas.fill(Qt::transparent);
+    QPainter painter(&canvas);
+    painter.drawImage((size.width() - image.width()) / 2, (size.height() - image.height()) / 2, image);
+    return canvas;
+}
 
 class CachingImageResponse final : public QQuickImageResponse, public QRunnable {
 public:
@@ -62,7 +130,7 @@ private:
             return;
         }
 
-        // If one dimension is missing, derive it from the source aspect ratio
+        // If one dimension is missing, derive it from the source aspect ratio.
         if (needsW || needsH) {
             const QImageReader sourceReader(path);
             const QSize sourceSize = sourceReader.size();
@@ -89,14 +157,15 @@ private:
             }
         }
 
-        // Schedule cache job (this call will return the original image, but later ones will use cache)
-        ImageCacher::instance()->schedule(path, cachePath, size, m_fillMode);
-
-        m_image = QImage(path);
+        // Decode the requested size once. The same scaled image is handed to
+        // the cache writer, avoiding a second full-resolution decode.
+        m_image = readScaledImage(path, size, m_fillMode, m_error);
         if (m_image.isNull()) {
-            m_error = QStringLiteral("Failed to decode source: ") + path;
             qCWarning(lcCProv).noquote() << m_error;
+            return;
         }
+
+        ImageCacher::instance()->schedule(cachePath, m_image);
     }
 
     QString m_id;

@@ -7,7 +7,6 @@
 #include <qimage.h>
 #include <qloggingcategory.h>
 #include <qmutex.h>
-#include <qpainter.h>
 #include <qsavefile.h>
 #include <qthreadpool.h>
 
@@ -74,12 +73,8 @@ ImageCacher* ImageCacher::instance() {
 ImageCacher::ImageCacher(QObject* parent)
     : QObject(parent) {}
 
-void ImageCacher::schedule(const QString& sourcePath, const QSize& size, FillMode fillMode) {
-    schedule(sourcePath, cachePathFor(sourcePath, size, fillMode), size, fillMode);
-}
-
-void ImageCacher::schedule(const QString& sourcePath, const QString& cachePath, const QSize& size, FillMode fillMode) {
-    if (cachePath.isEmpty())
+void ImageCacher::schedule(const QString& cachePath, const QImage& image) {
+    if (cachePath.isEmpty() || image.isNull() || QFile::exists(cachePath))
         return;
 
     {
@@ -89,55 +84,16 @@ void ImageCacher::schedule(const QString& sourcePath, const QString& cachePath, 
         m_inflight.insert(cachePath);
     }
 
-    QThreadPool::globalInstance()->start([this, sourcePath, cachePath, size, fillMode]() {
-        runJob(sourcePath, cachePath, size, fillMode);
+    QThreadPool::globalInstance()->start([this, cachePath, image]() {
+        runJob(cachePath, image);
         QMutexLocker locker(&m_mutex);
         m_inflight.remove(cachePath);
     });
 }
 
-void ImageCacher::runJob(const QString& sourcePath, const QString& cachePath, const QSize& size, FillMode fillMode) {
+void ImageCacher::runJob(const QString& cachePath, QImage image) {
     if (QFile::exists(cachePath)) {
         return;
-    }
-
-    QImage image(sourcePath);
-    if (image.isNull()) {
-        qCWarning(lcCacher).noquote() << "Failed to decode source" << sourcePath;
-        return;
-    }
-
-    Qt::AspectRatioMode scaleMode;
-    switch (fillMode) {
-    case FillMode::Crop:
-        scaleMode = Qt::KeepAspectRatioByExpanding;
-        break;
-    case FillMode::Fit:
-        scaleMode = Qt::KeepAspectRatio;
-        break;
-    case FillMode::Stretch:
-        scaleMode = Qt::IgnoreAspectRatio;
-        break;
-    }
-
-    image.convertTo(QImage::Format_ARGB32);
-    image = image.scaled(size, scaleMode, Qt::SmoothTransformation);
-
-    if (image.isNull()) {
-        qCWarning(lcCacher).noquote() << "Failed to scale" << sourcePath;
-        return;
-    }
-
-    QImage canvas;
-    if (fillMode == FillMode::Stretch) {
-        canvas = image;
-    } else {
-        canvas = QImage(size, QImage::Format_ARGB32);
-        canvas.fill(Qt::transparent);
-
-        QPainter painter(&canvas);
-        painter.drawImage((size.width() - image.width()) / 2, (size.height() - image.height()) / 2, image);
-        painter.end();
     }
 
     const QString parent = QFileInfo(cachePath).absolutePath();
@@ -147,7 +103,7 @@ void ImageCacher::runJob(const QString& sourcePath, const QString& cachePath, co
     }
 
     QSaveFile saveFile(cachePath);
-    if (!saveFile.open(QIODevice::WriteOnly) || !canvas.save(&saveFile, "PNG") || !saveFile.commit()) {
+    if (!saveFile.open(QIODevice::WriteOnly) || !image.save(&saveFile, "PNG") || !saveFile.commit()) {
         qCWarning(
             lcCacher, "Failed to save to %s: %s", qUtf8Printable(cachePath), qUtf8Printable(saveFile.errorString()));
         return;
