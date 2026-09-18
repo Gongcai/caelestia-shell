@@ -11,19 +11,45 @@ Item {
     property int lastPageIdx
     property int animOff
     property Item currentItem
+    property var currentIncubator
+    property int loadGeneration
 
     function loadPage(idx: int): void {
-        if (currentItem)
+        const generation = ++loadGeneration;
+        const previousIncubator = currentIncubator;
+        currentIncubator = null;
+
+        if (previousIncubator) {
+            previousIncubator.onStatusChanged = null;
+            if (previousIncubator.status === Component.Loading)
+                previousIncubator.clear();
+        }
+
+        if (currentItem) {
             currentItem.destroy();
+            currentItem = null;
+        }
 
         const comp = PageCompRegistry.pageComps[idx] ?? PageCompRegistry.placeholderComp;
         const incubator = comp.incubateObject(container, {
             nState
         });
+        currentIncubator = incubator;
 
         const attach = () => {
-            incubator.object.anchors.fill = container;
-            currentItem = incubator.object;
+            incubator.onStatusChanged = null;
+            const item = incubator.object;
+            if (!item)
+                return;
+
+            if (generation !== loadGeneration || currentIncubator !== incubator) {
+                item.destroy();
+                return;
+            }
+
+            item.anchors.fill = container;
+            currentItem = item;
+            currentIncubator = null;
         };
 
         if (incubator.status === Component.Ready)
@@ -32,7 +58,24 @@ Item {
             incubator.onStatusChanged = status => {
                 if (status === Component.Ready)
                     attach();
+                else if (status === Component.Error) {
+                    incubator.onStatusChanged = null;
+                    if (currentIncubator === incubator)
+                        currentIncubator = null;
+                }
             };
+    }
+
+    Component.onDestruction: {
+        loadGeneration++;
+        const incubator = currentIncubator;
+        currentIncubator = null;
+        if (incubator) {
+            incubator.onStatusChanged = null;
+            if (incubator.status === Component.Loading)
+                incubator.clear();
+        }
+        currentItem = null;
     }
 
     Item {
