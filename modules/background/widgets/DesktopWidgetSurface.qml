@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Caelestia.Config
 import qs.components.effects
 import qs.services
@@ -18,7 +19,7 @@ DesktopGlass {
     pixelRatio: desktopBackdrop.pixelRatio
     live: desktopBackdrop.live
     glassEnabled: desktopBackdrop.sampling && Colours.transparency.enabled && !GameMode.enabled
-    blur: Config.background.desktopGlass.blur
+    blur: Config.background.desktopGlass.blur && !/^(1|true|yes|on)$/i.test(Quickshell.env("CAELESTIA_DISABLE_DESKTOP_GLASS_BLUR"))
     refraction: Config.background.desktopGlass.refraction
     tintOpacity: Config.background.desktopGlass.opacity
     tint: Colours.palette.m3surface

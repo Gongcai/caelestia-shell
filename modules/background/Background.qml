@@ -114,7 +114,11 @@ Variants {
             screen: win.modelData
             wallpaper: behindClock
             wallpaperAvailable: ((wallpaper.item as Wallpaper)?.ready ?? false) || ((wallpaper.item as VideoWallpaper)?.ready ?? false)
-            wallpaperAnimated: wallpaper.item instanceof VideoWallpaper || ((wallpaper.item as Wallpaper)?.transitioning ?? false) || Config.background.visualiser.enabled
+            // Use the selected path as the source of truth. Loader.item
+            // instanceof checks are not reliable across QML component
+            // boundaries, which can otherwise leave video glass captures
+            // stuck on their first frame.
+            wallpaperAnimated: Wallpapers.isVideoPath(win.effectiveWallpaper) || ((wallpaper.item as Wallpaper)?.transitioning ?? false) || Config.background.visualiser.enabled
             wallpaperKey: win.effectiveWallpaper
         }
     }

@@ -2,19 +2,42 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+// Dual Kawase chain. While live, each pass re-renders on its own whenever
+// its input changed, so the blur follows an animated source frame by frame.
+// While not live, a pass only re-renders when it has an update scheduled and
+// is pulled by the item sampling it, so every pass is scheduled together: one
+// render of the final consumer then cascades through the whole chain in the
+// same frame. Scheduling a pass from the previous pass' completion never
+// fires, because the previous pass is never pulled unless the next one is
+// already pending.
 Item {
     id: root
 
     required property Item source
     required property size textureSize
     property bool active: true
-    property bool live: true
+    property bool live
     readonly property Item texture: up1
+
+    function refresh(): void {
+        if (!active)
+            return;
+        down1.scheduleUpdate();
+        down2.scheduleUpdate();
+        down3.scheduleUpdate();
+        up3.scheduleUpdate();
+        up2.scheduleUpdate();
+        up1.scheduleUpdate();
+    }
 
     function levelSize(level: int): size {
         const divisor = Math.pow(2, level);
         return Qt.size(Math.max(1, Math.round(textureSize.width / divisor)), Math.max(1, Math.round(textureSize.height / divisor)));
     }
+
+    // Re-activated passes have no pending grab, so the consumer would sample
+    // a stale or never-rendered texture until the next external refresh.
+    onActiveChanged: refresh()
 
     BlurPass {
         id: down1
@@ -77,7 +100,7 @@ Item {
         anchors.fill: parent
         visible: false
         sourceItem: root.active ? effect : null
-        live: root.active && root.live
+        live: root.live
         hideSource: true
         smooth: true
 

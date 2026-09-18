@@ -12,11 +12,13 @@ Item {
 
     required property Item sourceItem
     required property Item transformItem
-    property Item sourceTexture
+    property ShaderEffectSource sourceTexture
     property int sourceRevision
     property real sampleX
     property real sampleY
     property real pixelRatio: 1
+    // Live while the host's capture is live (animated wallpaper). Every
+    // layer in the pull chain must be live for a source change to cascade.
     property bool live
     property bool glassEnabled: true
     property bool blur: true
@@ -27,11 +29,9 @@ Item {
     property color solidColor: tint
     property real tintOpacity: 0.3
     property bool completed
-    property bool refreshing
     property real hoverAmount: hover.hovered ? 1 : 0
 
     readonly property bool sampling: glassEnabled && sourceTexture !== null && sourceItem !== null && sourceItem.width > 0 && sourceItem.height > 0 && width > 0 && height > 0
-    readonly property bool updateTextures: sampling && visible && (live || refreshing)
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(width * pixelRatio)), Math.max(1, Math.round(height * pixelRatio)))
     readonly property var samplePoints: {
         sampleX;
@@ -55,8 +55,24 @@ Item {
     function refresh(): void {
         if (!completed)
             return;
-        refreshing = true;
-        settleTimer.restart();
+        refreshTexture();
+    }
+
+    // Schedule the crop and every blur pass together. The visible glass
+    // shader pulls its backdrop texture while the frame is prepared, and each
+    // non-live layer in that pull only re-renders while it has an update
+    // scheduled, so the whole chain has to be pending in the same frame. The
+    // host's capture is scheduled by the host in the same turn; the crop then
+    // pulls a fresh capture as part of the same cascade. Scheduling one stage
+    // from the previous stage's completion deadlocks: the previous stage is
+    // never pulled unless the next one is already pending. While live, the
+    // chain re-renders on its own whenever the capture changes and these
+    // explicit updates are harmless no-ops for unchanged layers.
+    function refreshTexture(): void {
+        if (!sampling)
+            return;
+        croppedTexture.scheduleUpdate();
+        frosted.refresh();
     }
 
     onUvOffsetChanged: refresh()
@@ -67,18 +83,10 @@ Item {
     onSourceTextureChanged: refresh()
     onSamplingChanged: refresh()
     onBlurChanged: refresh()
-    onLiveChanged: refresh()
     onVisibleChanged: refresh()
     Component.onCompleted: {
         completed = true;
         refresh();
-    }
-
-    Timer {
-        id: settleTimer
-
-        interval: 350
-        onTriggered: root.refreshing = false
     }
 
     HoverHandler {
@@ -105,7 +113,7 @@ Item {
         visible: false
         sourceItem: root.sampling ? crop : null
         textureSize: root.textureSize
-        live: root.updateTextures
+        live: root.live
         hideSource: true
         smooth: true
     }
@@ -117,7 +125,7 @@ Item {
         source: croppedTexture
         textureSize: root.textureSize
         active: root.sampling && root.blur
-        live: root.updateTextures
+        live: root.live
     }
 
     ShaderEffect {
