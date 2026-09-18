@@ -15,6 +15,9 @@ Scope {
         Brightness;
         Weather.reload();
 
+        if (Quickshell.env("CAELESTIA_LOG_MEMORY"))
+            RuntimeStats;
+
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
     }

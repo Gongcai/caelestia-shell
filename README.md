@@ -132,9 +132,38 @@ sudo cmake --install build
 
 ## Usage
 
-The shell can be started via the `caelestia shell -d` command or `qs -c caelestia`.
+The shell can be started via `~/.local/bin/shell-switch caelestia`. If starting a
+local-prefix install directly, include its QML module directory in `QML2_IMPORT_PATH`.
 If the entire caelestia dots are installed, the shell will be autostarted on login
 via an `exec-once` in the hyprland config.
+
+### Runtime memory logging
+
+To record the shell's memory trend, restart the running instance with the diagnostic
+sampler enabled. The environment variables must be present when the shell process
+starts. When using `shell-switch`, read the detached instance through `qs log`:
+
+```sh
+~/.local/bin/shell-switch dms
+CAELESTIA_LOG_MEMORY=1 \
+CAELESTIA_LOG_MEMORY_INTERVAL=10000 \
+~/.local/bin/shell-switch caelestia
+qs log -c caelestia --newest --log-times --follow 2>&1 | tee /tmp/caelestia-memory.log
+```
+
+The interval is in milliseconds. Each sample reports RSS, anonymous/file-backed memory,
+virtual size, data size, thread count, deltas from startup and the previous sample, plus
+notification/clipboard counts, glass registrations, the FFmpeg hardware-decoder setting,
+and the active wallpaper paths.
+The sampler is disabled unless `CAELESTIA_LOG_MEMORY` is set to `1`, `true`, `yes`, or `on`.
+
+Desktop glass capture is limited to a 2048-pixel long edge by default. Set
+`CAELESTIA_GLASS_CAPTURE_MAX` to change that limit when diagnosing rendering quality.
+Set `CAELESTIA_DISABLE_DESKTOP_GLASS=1` to disable only the desktop widget glass
+capture/blur chain for a memory A/B test; widgets remain visible with an opaque
+background.
+Set `CAELESTIA_DISABLE_DESKTOP_GLASS_BLUR=1` to keep the glass capture and refraction
+while disabling only the multi-pass blur chain.
 
 ### Shortcuts/IPC
 
