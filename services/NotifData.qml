@@ -32,7 +32,7 @@ QtObject {
     property string appIcon
     property string appName
     property string image
-    property var hints // Hints are not persisted across restarts
+    property var hints: ({}) // Keep only the value used by the progress indicator.
     property real expireTimeout: GlobalConfig.notifs.defaultExpireTimeout
     property int urgency: NotificationUrgency.Normal
     property bool resident
@@ -162,7 +162,7 @@ QtObject {
         }
 
         function onHintsChanged(): void {
-            notif.hints = notif.notification.hints;
+            notif.syncHints();
         }
 
         target: notif.notification
@@ -197,14 +197,26 @@ QtObject {
             dummyImageLoader.active = true;
     }
 
+    function syncHints(): void {
+        const notificationHints = notification ? notification.hints : null;
+        const value = notificationHints ? notificationHints.value : undefined;
+        hints = value === undefined ? ({}) : ({
+                value
+            });
+    }
+
     function lock(item: Item): void {
         locks.add(item);
     }
 
     function unlock(item: Item): void {
         locks.delete(item);
-        if (closed)
-            close();
+        if (closed) {
+            if (Notifs.list.includes(this))
+                close();
+            else if (locks.size === 0)
+                destroy();
+        }
     }
 
     function close(): void {
@@ -228,7 +240,7 @@ QtObject {
         image = notification.image;
         maybeTriggerDummyImageLoader();
         expireTimeout = notification.expireTimeout;
-        hints = notification.hints;
+        syncHints();
         urgency = notification.urgency;
         resident = notification.resident;
         hasActionIcons = notification.hasActionIcons;

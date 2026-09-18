@@ -17,6 +17,9 @@ Singleton {
     property list<NotifData> list: []
     readonly property list<NotifData> notClosed: list.filter(n => !n.closed)
     readonly property list<NotifData> popups: list.filter(n => n.popup)
+    // A notification service can be noisy for days. Keep the history bounded
+    // so each entry's timers, bindings, and action closures can be released.
+    readonly property int maxHistory: 200
     property alias dnd: props.dnd
 
     property bool loaded
@@ -35,6 +38,22 @@ Singleton {
         if (GlobalConfig.notifs.fullscreen === "off" && hasFullscreen())
             return false;
         return true;
+    }
+
+    function trimHistory(): void {
+        if (root.list.length <= root.maxHistory)
+            return;
+
+        const retained = root.list.slice(0, root.maxHistory);
+        const evicted = root.list.slice(root.maxHistory);
+        root.list = retained;
+        for (const notif of evicted) {
+            notif.closed = true;
+            notif.popup = false;
+            notif.notification?.dismiss();
+            if (notif.locks.size === 0)
+                notif.destroy();
+        }
     }
 
     function clearAll(): void {
@@ -117,6 +136,7 @@ Singleton {
                 notification: notif
             });
             root.list = [comp, ...root.list];
+            root.trimHistory();
         }
     }
 
@@ -127,7 +147,7 @@ Singleton {
         path: `${Paths.state}/notifs.json`
         onLoaded: {
             const data = JSON.parse(text());
-            for (const notif of data) {
+            for (const notif of data.slice(0, root.maxHistory)) {
                 const properties = Object.assign({}, notif);
 
                 // Backwards compatibility for old notifications
