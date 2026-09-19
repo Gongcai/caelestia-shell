@@ -198,6 +198,10 @@ Singleton {
             if (index >= 0) {
                 activeProcesses.splice(index, 1);
             }
+            // Each nmcli call creates its own Process object parented to the
+            // singleton; release it once its callback has run so the object
+            // count does not grow with every network event.
+            proc.destroy();
         });
 
         Qt.callLater(() => {
@@ -1651,7 +1655,9 @@ Singleton {
         id: monitorProc
 
         running: true
-        command: ["nmcli", "monitor"]
+        // nmcli monitor is long-lived. Ask the kernel to terminate it with the
+        // shell so a killed or replaced shell instance does not leave orphans.
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "nmcli", "monitor"]
         environment: ({
                 LANG: "C.UTF-8",
                 LC_ALL: "C.UTF-8"

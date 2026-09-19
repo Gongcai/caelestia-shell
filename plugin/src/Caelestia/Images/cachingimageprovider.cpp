@@ -182,7 +182,7 @@ CachingImageProvider::CachingImageProvider(FillMode fillMode)
 
 QQuickImageResponse* CachingImageProvider::requestImageResponse(const QString& id, const QSize& requestedSize) {
     auto* const response = new CachingImageResponse(id, requestedSize, m_fillMode);
-    QThreadPool::globalInstance()->start(response);
+    ImageCacher::pool()->start(response);
     return response;
 }
 

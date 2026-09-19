@@ -8,7 +8,10 @@
 #include <qloggingcategory.h>
 #include <qmutex.h>
 #include <qsavefile.h>
+#include <qthread.h>
 #include <qthreadpool.h>
+
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(lcCacher, "caelestia.images.cacher", QtInfoMsg)
 
@@ -70,6 +73,18 @@ ImageCacher* ImageCacher::instance() {
     return &s_instance;
 }
 
+QThreadPool* ImageCacher::pool() {
+    static QThreadPool* s_pool = [] {
+        auto* const pool = new QThreadPool();
+        pool->setObjectName(QStringLiteral("caelestia-images"));
+        pool->setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 4, 2, 4));
+        // Let idle workers exit quickly so their allocator caches are released.
+        pool->setExpiryTimeout(5000);
+        return pool;
+    }();
+    return s_pool;
+}
+
 ImageCacher::ImageCacher(QObject* parent)
     : QObject(parent) {}
 
@@ -84,7 +99,7 @@ void ImageCacher::schedule(const QString& cachePath, const QImage& image) {
         m_inflight.insert(cachePath);
     }
 
-    QThreadPool::globalInstance()->start([this, cachePath, image]() {
+    pool()->start([this, cachePath, image]() {
         runJob(cachePath, image);
         QMutexLocker locker(&m_mutex);
         m_inflight.remove(cachePath);

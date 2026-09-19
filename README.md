@@ -137,6 +137,51 @@ local-prefix install directly, include its QML module directory in `QML2_IMPORT_
 If the entire caelestia dots are installed, the shell will be autostarted on login
 via an `exec-once` in the hyprland config.
 
+### Memory notes
+
+Most of the shell's resident memory is not a leak: font files are mapped many times
+by the font engines (file-backed, shared), and each video wallpaper pipeline costs
+roughly 150 MB of host memory plus about 100 MB mapped from the NVIDIA driver when
+decoding with CUDA. Compare PSS and anonymous memory rather than RSS.
+
+On kernels with transparent huge pages set to `always`, khugepaged collapses the
+shell's mostly empty glibc heap regions into huge pages, which inflates anonymous
+memory by a few hundred MB. `shell-switch` launches the shell with
+`prctl(PR_SET_THP_DISABLE)` so the process keeps ordinary pages. When launching by
+hand, wrap the launch the same way, for example:
+
+```sh
+python3 -c 'import ctypes,os,sys; ctypes.CDLL(None).prctl(41,1,0,0,0); os.execvp(sys.argv[1], sys.argv[1:])' \
+    caelestia shell -d
+```
+
+Video decoding with VAAPI (`QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi`) uses about
+100 MB less memory per player than CUDA but roughly twice the CPU on this hardware.
+The long-running `nmcli monitor` child is started through `setpriv --pdeathsig TERM`
+so it exits with the shell instead of surviving a shell restart.
+
+Quickshell links jemalloc. With its defaults, pages freed on a worker thread stay
+dirty in that thread's arena until the same thread allocates again, so bursts such as
+decoding wallpaper thumbnails leave hundreds of MB behind in idle pool threads.
+`shell-switch` sets `MALLOC_CONF=background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0`
+so a background thread returns freed pages from every arena within about a second.
+Image decoding and cache writes also run on a small dedicated pool (2 to 4 workers)
+instead of the global one, which bounds the peak of a thumbnail burst.
+
+On NVIDIA with egl-wayland2 1.0.2 and a compositor that supports explicit sync
+(`wp_linux_drm_syncobj`), every EGL window leaks one `wl_buffer.release` event
+(208 bytes) per rendered frame: the driver parks the `wl_buffer` proxies on a
+per-window event queue that it never dispatches when explicit sync is in use.
+At 100 Hz that is about 80 MB per hour per continuously animating window, and it
+shows up as steady growth in jemalloc's 224-byte size class. `shell-switch` sets
+`__NV_DISABLE_EXPLICIT_SYNC=1` for the shell so the driver falls back to its
+release thread, which drains that queue. The upstream fix is NVIDIA/egl-wayland2
+pull request #56; drop the variable once a release containing it is installed.
+To confirm the leak on a running process, count the queued events per
+`wl_event_queue` with gdb and libwayland's debug symbols; queues named
+`EGLSurface(<id>/<ptr>)` holding tens of thousands of `wl_buffer.release`
+closures are the signature.
+
 ### Runtime memory logging
 
 To record the shell's memory trend, restart the running instance with the diagnostic

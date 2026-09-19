@@ -234,7 +234,20 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     const QString a = artist.trimmed();
     const QString t = title.trimmed();
 
-    if (a == m_artist && t == m_title && album == m_album && qFuzzyCompare(duration + 1.0, m_duration + 1.0)) {
+    if (a == m_artist && t == m_title && album == m_album) {
+        // Live streams (browser MPRIS players in particular) report a length
+        // that grows every second. Only the artist/title/album identify the
+        // track, so a duration change must not restart the lookup: that would
+        // cancel and re-issue the online searches every second for as long as
+        // the stream plays. The one exception is a duration that only became
+        // known after the title (mpv-mpris fills metadata progressively);
+        // retry once so the lookup can use it.
+        const bool wasUnknown = !(m_duration > 0);
+        const bool nowKnown = duration > 0 && qIsFinite(duration);
+        m_duration = duration;
+        if (wasUnknown && nowKnown) {
+            scheduleLoad();
+        }
         return;
     }
 

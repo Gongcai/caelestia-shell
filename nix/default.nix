@@ -8,6 +8,7 @@
   ddcutil,
   brightnessctl,
   networkmanager,
+  util-linux,
   lm_sensors,
   swappy,
   wl-clipboard,
@@ -43,6 +44,7 @@
       ddcutil
       brightnessctl
       networkmanager
+      util-linux
       lm_sensors
       swappy
       wl-clipboard
