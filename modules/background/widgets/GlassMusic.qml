@@ -165,10 +165,11 @@ Item {
                     return Lyrics.hasLyrics ? Lyrics.indexForTime(root.player?.position ?? 0) : -1;
                 }
                 visible: Lyrics.hasLyrics
-                onCurrentIndexChanged: {
-                    if (currentIndex >= 0)
-                        positionViewAtIndex(currentIndex, ListView.Center);
-                }
+                highlightRangeMode: ListView.ApplyRange
+                highlightMoveDuration: Tokens.anim.durations.large
+                highlightMoveVelocity: -1
+                preferredHighlightBegin: (height - (currentItem?.implicitHeight ?? 0)) / 2
+                preferredHighlightEnd: (height + (currentItem?.implicitHeight ?? 0)) / 2
 
                 delegate: StyledText {
                     id: lyric
@@ -182,6 +183,13 @@ Item {
                     opacity: index === lyrics.currentIndex ? 1 : 0.4
                     wrapMode: Text.Wrap
                     font: Tokens.font.title.builders.small.weight(Font.DemiBold).scale(root.widgetScale).build()
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     StateLayer {
                         color: surface.foreground
@@ -290,7 +298,10 @@ Item {
         enabled: root.player?.canSeek === true && root.player?.positionSupported === true && root.duration > 0
         leftPadding: 0
         rightPadding: 0
-        onMoved: root.seek(value)
+        onPressedChanged: {
+            if (!pressed)
+                root.seek(value);
+        }
         Accessible.name: qsTr("Playback position")
 
         background: Rectangle {

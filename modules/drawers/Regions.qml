@@ -15,7 +15,7 @@ Region {
     readonly property real borderThickness: win.contentItem.Config.border.thickness
     readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
 
-    x: bar.clampedWidth + win.dragMaskPadding
+    x: (bar.onRight ? clampedThickness : bar.clampedWidth) + win.dragMaskPadding
     y: clampedThickness + win.dragMaskPadding
     width: win.width - bar.clampedWidth - clampedThickness - win.dragMaskPadding * 2
     height: win.height - clampedThickness * 2 - win.dragMaskPadding * 2
@@ -63,8 +63,8 @@ Region {
 
     R {
         panel: root.panels.osdWrapper
-        x: root.win.width - width
-        width: panel.width * (1 - root.panels.osd.offsetScale) + root.borderThickness + sessionRegion.width
+        x: root.bar.onRight ? panel.x + root.bar.contentOffset : root.win.width - width
+        width: panel.width * (1 - root.panels.osd.offsetScale) + root.borderThickness + (root.bar.onRight ? 0 : sessionRegion.width)
     }
 
     R {
@@ -87,7 +87,7 @@ Region {
     component R: Region {
         required property Item panel
 
-        x: panel.x + root.bar.implicitWidth
+        x: panel.x + root.bar.contentOffset
         y: panel.y + root.borderThickness
         width: panel.width
         height: panel.height

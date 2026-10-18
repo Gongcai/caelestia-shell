@@ -4466,9 +4466,44 @@ Keyboard layout: %1</source>
         <translation>任务栏</translation>
     </message>
     <message>
+        <location filename="../../../../../modules/nexus/pages/panels/TaskbarPanel.qml" line="+42"/>
+        <source>Target display</source>
+        <translation>目标显示器</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>All displays</source>
+        <translation>所有显示器</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Left</source>
+        <translation>左侧</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Right</source>
+        <translation>右侧</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Use global taskbar position</source>
+        <translation>使用全局任务栏位置</translation>
+    </message>
+    <message>
         <location line="+12"/>
         <source>Behaviour</source>
         <translation>行为</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Position</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose which side of the screen holds the taskbar</source>
+        <translation>选择任务栏所在的屏幕边缘</translation>
     </message>
     <message>
         <location line="+5"/>

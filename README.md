@@ -311,6 +311,18 @@ For example, to disable the bar on DP-1:
 }
 ```
 
+The bar can be placed on either vertical screen edge with `bar.position` (`"left"` or
+`"right"`). The same option can be set in a monitor override to place the bar
+independently on that display:
+
+```json
+{
+    "bar": {
+        "position": "right"
+    }
+}
+```
+
 > [!NOTE]
 > Not all options are respect per-monitor overrides. Most notably, the following options will only read
 > from the global config, and ignore the respective option in per-monitor config files.
@@ -521,6 +533,7 @@ For example, to disable the bar on DP-1:
         }
     },
     "bar": {
+        "position": "left",
         "persistent": true,
         "showOnHover": true,
         "dragThreshold": 20,

@@ -1,14 +1,48 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Caelestia.Config
+import qs.components
+import qs.components.controls
+import qs.services
 import qs.modules.nexus.common
 
 PageBase {
     id: root
 
+    readonly property list<PositionOption> positionItems: [
+        PositionOption {
+            value: "left"
+            text: qsTr("Left")
+            icon: "dock_to_left"
+        },
+        PositionOption {
+            value: "right"
+            text: qsTr("Right")
+            icon: "dock_to_right"
+        }
+    ]
+    readonly property bool editingGlobalBar: nState.selectedBarScreen === "*"
+    readonly property string targetBarScreen: nState.selectedBarScreen || "*"
+    readonly property var targetBarConfig: editingGlobalBar ? GlobalConfig.bar : GlobalConfig.forScreen(targetBarScreen).bar
+
+    function resetBarOverride(): void {
+        if (editingGlobalBar)
+            return;
+        const config = GlobalConfig.forScreen(targetBarScreen);
+        config.bar.resetOption("position");
+        config.save();
+    }
+
     title: qsTr("Taskbar")
     isSubPage: true
+
+    Component.onCompleted: {
+        if (!nState.selectedBarScreen)
+            nState.selectedBarScreen = "*";
+    }
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -16,14 +50,73 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        // Behaviour
         SectionHeader {
             first: true
+            text: qsTr("Target display")
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.bottomMargin: Tokens.padding.small
+            spacing: Tokens.spacing.small
+
+            IconTextButton {
+                Layout.fillWidth: true
+                icon: "all_inclusive"
+                text: qsTr("All displays")
+                font: Tokens.font.body.small
+                isRound: true
+                shapeMorph: true
+                type: root.editingGlobalBar ? IconTextButton.Filled : IconTextButton.Tonal
+                onClicked: root.nState.selectedBarScreen = "*"
+            }
+
+            Repeater {
+                model: Screens.screens
+
+                IconTextButton {
+                    required property ShellScreen modelData
+
+                    Layout.fillWidth: true
+                    icon: "monitor"
+                    text: modelData.name
+                    font: Tokens.font.body.small
+                    isRound: true
+                    shapeMorph: true
+                    type: modelData.name === root.targetBarScreen ? IconTextButton.Filled : IconTextButton.Tonal
+                    onClicked: root.nState.selectedBarScreen = modelData.name
+                }
+            }
+        }
+
+        IconTextButton {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: Tokens.padding.small
+            visible: !root.editingGlobalBar
+            icon: "language"
+            text: qsTr("Use global taskbar position")
+            font: Tokens.font.label.large
+            isRound: true
+            shapeMorph: true
+            type: IconTextButton.Text
+            onClicked: root.resetBarOverride()
+        }
+
+        // Behaviour
+        SectionHeader {
             text: qsTr("Behaviour")
         }
 
-        ToggleRow {
+        SelectRow {
             first: true
+            label: qsTr("Position")
+            subtext: qsTr("Choose which side of the screen holds the taskbar")
+            menuItems: root.positionItems
+            active: root.positionItems.find(item => item.value === root.targetBarConfig.position) ?? root.positionItems[0]
+            onSelected: item => root.targetBarConfig.position = (item as PositionOption).value
+        }
+
+        ToggleRow {
             text: qsTr("Persistent")
             subtext: qsTr("Keep the bar visible at all times")
             checked: Config.bar.persistent
@@ -117,5 +210,9 @@ PageBase {
             checked: Config.bar.scrollActions.brightness
             onToggled: GlobalConfig.bar.scrollActions.brightness = checked
         }
+    }
+
+    component PositionOption: MenuItem {
+        required property string value
     }
 }

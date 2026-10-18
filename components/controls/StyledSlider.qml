@@ -21,6 +21,9 @@ Slider {
     property int trackHeight: 12
     property bool interactionOnMove: true
     readonly property bool dragging: mouse.pressed
+    readonly property int waveLineWidth: root.height * 0.7
+    readonly property real waveAmplitudeMultiplier: 0.5
+    readonly property real waveHeight: waveLineWidth * (1 + waveAmplitudeMultiplier * 2)
 
     property color fgColour: enabled ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3onSurface, 0.38)
     property color bgColour: enabled ? Colours.palette.m3secondaryContainer : Qt.alpha(Colours.palette.m3onSurface, 0.1)
@@ -90,7 +93,7 @@ Slider {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, root.filledWidth)
-            height: Math.min(parent.height, root.trackHeight)
+            height: root.wavy ? root.waveHeight : Math.min(parent.height, root.trackHeight)
             asynchronous: true
 
             sourceComponent: root.wavy ? waveComp : lineComp
@@ -111,14 +114,15 @@ Slider {
             id: waveComp
 
             WavyLine {
-                lineWidth: root.height * 0.7
+                lineWidth: root.waveLineWidth
+                amplitudeMultiplier: root.waveAmplitudeMultiplier
                 frequency: root.waveFrequency
                 startX: x
                 fullLength: root.width
                 color: root.fgColour
 
                 width: root.filledWidth
-                height: lineWidth * amplitudeMultiplier * 2 + lineWidth
+                height: root.waveHeight
 
                 Anim on waveProgress {
                     running: true

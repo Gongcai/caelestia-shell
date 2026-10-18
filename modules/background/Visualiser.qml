@@ -17,6 +17,7 @@ Item {
 
     readonly property bool shouldBeActive: Config.background.visualiser.enabled && (!Config.background.visualiser.autoHide || (Hypr.monitorFor(screen)?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating) ?? true))
     readonly property bool blurEnabled: opacity > 0 && Config.background.visualiser.blur && !GameMode.enabled
+    readonly property var shellBar: ShellState.componentsFor(root.screen)?.bar
     property real offset: shouldBeActive ? 0 : screen.height * 0.2
 
     opacity: shouldBeActive ? 1 : 0
@@ -61,7 +62,8 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: Config.border.thickness
-                    anchors.leftMargin: (ShellState.componentsFor(root.screen)?.bar?.exclusiveZone ?? 0) + Tokens.spacing.small * Config.background.visualiser.spacing
+                    anchors.leftMargin: shellBar?.onRight ? Config.border.thickness : (shellBar?.exclusiveZone ?? 0) + Tokens.spacing.small * Config.background.visualiser.spacing
+                    anchors.rightMargin: shellBar?.onRight ? (shellBar?.exclusiveZone ?? 0) + Tokens.spacing.small * Config.background.visualiser.spacing : Config.border.thickness
 
                     values: Audio.cava.values
                     primaryColor: Qt.alpha(Colours.palette.m3primary, 0.7)

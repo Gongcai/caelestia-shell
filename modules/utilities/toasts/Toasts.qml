@@ -140,7 +140,7 @@ Item {
             hostWindow: root.QsWindow.window
             shown: !toast.modelData.closed && !toast.previewHidden
             allowFullscreen: true
-            panelX: hostWindow.bar.implicitWidth + root.x
+            panelX: hostWindow.bar.contentOffset + root.x
             panelY: hostWindow.borderThickness + root.y + toast.y
             panelWidth: toast.width
             panelHeight: toast.implicitHeight

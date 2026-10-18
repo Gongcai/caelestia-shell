@@ -111,17 +111,11 @@ Singleton {
     }
 
     function setMode(mode: string): void {
-        if (root.scheme === "maruko") {
-            const source = mode === "light" ? marukoLight : marukoDark;
-            const data = source.text();
-            if (data.length > 0) {
-                root.load(data, false);
-                schemeFile.setText(data);
-            }
+        if (mode !== "dark" && mode !== "light")
             return;
-        }
 
-        Quickshell.execDetached(["caelestia", "scheme", "set", "--notify", "-m", mode]);
+        // Keep palette selection and system dark/light state on one path.
+        Quickshell.execDetached([`${Quickshell.env("HOME")}/.local/bin/caelestia-mode`, mode]);
     }
 
     function reloadHyprRules(): void {

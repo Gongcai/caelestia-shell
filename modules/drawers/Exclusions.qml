@@ -13,7 +13,8 @@ Scope {
     required property Bar.BarWrapper bar
 
     ExclusionZone {
-        anchors.left: true
+        anchors.left: !root.bar.onRight
+        anchors.right: root.bar.onRight
         exclusiveZone: root.bar.exclusiveZone
     }
 

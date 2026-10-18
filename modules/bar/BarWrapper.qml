@@ -15,6 +15,8 @@ Item {
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
 
+    readonly property bool onRight: Config.bar.position === "right"
+    readonly property real contentOffset: onRight ? 0 : implicitWidth
     readonly property bool disabled: Strings.testRegexList(Config.bar.excludedScreens, screen.name)
 
     readonly property int clampedWidth: Math.max(Config.border.minThickness, implicitWidth)
@@ -23,6 +25,11 @@ Item {
     readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth : Config.border.thickness
     readonly property bool shouldBeVisible: !fullscreen && !disabled && (Config.bar.persistent || screenState.bar || isHovered)
     property bool isHovered
+
+    onShouldBeVisibleChanged: {
+        if (!shouldBeVisible)
+            popouts.close();
+    }
 
     function closeTray(): void {
         (content.item as Bar)?.closeTray();
@@ -76,7 +83,8 @@ Item {
 
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        anchors.left: root.onRight ? parent.left : undefined
+        anchors.right: root.onRight ? undefined : parent.right
 
         active: root.shouldBeVisible
 

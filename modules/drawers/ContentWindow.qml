@@ -137,13 +137,13 @@ StyledWindow {
     Region {
         id: emptyRegion
 
-        x: panels.notifications.x + bar.implicitWidth
+        x: panels.notifications.x + bar.contentOffset
         y: panels.notifications.y + root.borderThickness
         width: panels.notifications.width
         height: panels.notifications.height
 
         Region {
-            x: root.width - width
+            x: panels.osdWrapper.x + bar.contentOffset
             y: panels.osdWrapper.y + root.borderThickness
             width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + root.borderThickness
             height: panels.osd.height
@@ -208,8 +208,8 @@ StyledWindow {
             anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
             group: blobGroup
             radius: root.borderRounding
-            borderLeft: bar.implicitWidth - anchors.margins - root.sdfBorderOffset
-            borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
+            borderLeft: (bar.onRight ? root.borderThickness : bar.implicitWidth) - anchors.margins - root.sdfBorderOffset
+            borderRight: (bar.onRight ? bar.implicitWidth : root.borderThickness) - anchors.margins - root.sdfBorderOffset
             borderTop: root.borderThickness - anchors.margins - root.sdfBorderOffset
             borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
         }
@@ -247,7 +247,7 @@ StyledWindow {
 
             panel: panels.sessionWrapper
             deformAmount: 0.2
-            x: panels.sessionWrapper.x + panels.session.x + bar.implicitWidth
+            x: panels.sessionWrapper.x + panels.session.x + bar.contentOffset
             implicitWidth: panels.session.width
         }
 
@@ -266,7 +266,7 @@ StyledWindow {
 
             panel: panels.osdWrapper
             deformAmount: 0.25
-            x: panels.osdWrapper.x + panels.osd.x + bar.implicitWidth
+            x: panels.osdWrapper.x + panels.osd.x + bar.contentOffset
             implicitWidth: panels.osd.width
         }
 
@@ -293,7 +293,10 @@ StyledWindow {
 
             panel: panels.popoutsWrapper
             deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
-            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - panels.popouts.width * extraWidth
+            // Keep the deformation buffer on the bar side.  The panel is
+            // right-anchored when the bar is on the right, so its left edge
+            // must stay fixed while the extra width grows toward the bar.
+            x: panels.popoutsWrapper.x + panels.popouts.x + bar.contentOffset - (bar.onRight ? 0 : panels.popouts.width * extraWidth)
             implicitWidth: panels.popouts.width * (1 + extraWidth)
 
             Behavior on extraWidth {
@@ -362,6 +365,8 @@ StyledWindow {
 
             anchors.top: parent.top
             anchors.bottom: parent.bottom
+            anchors.left: bar.onRight ? undefined : parent.left
+            anchors.right: bar.onRight ? parent.right : undefined
 
             screen: root.screen
             screenState: root.screenState
@@ -407,7 +412,7 @@ StyledWindow {
         property real deformAmount: 0.15
 
         group: blobGroup
-        x: panel.x + bar.implicitWidth
+        x: panel.x + bar.contentOffset
         y: panel.y + root.borderThickness
         implicitWidth: panel.width
         implicitHeight: panel.height

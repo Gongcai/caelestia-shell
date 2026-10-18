@@ -12,6 +12,7 @@ Item {
     required property ShellScreen screen
     required property ScreenState screenState
     required property bool sidebarOrSessionVisible
+    required property bool onRight
 
     property bool hovered
     readonly property Brightness.Monitor monitor: Brightness.getMonitorForScreen(root.screen)
@@ -39,7 +40,8 @@ Item {
     }
 
     visible: offsetScale < 1
-    anchors.rightMargin: (-implicitWidth - 5 - sidebarOffset) * offsetScale
+    anchors.rightMargin: root.onRight ? (-implicitWidth - 5 - sidebarOffset) * offsetScale : 0
+    anchors.leftMargin: root.onRight ? 0 : (-implicitWidth - 5) * offsetScale
     implicitWidth: content.implicitWidth
     implicitHeight: content.implicitHeight
     opacity: 1 - offsetScale
@@ -95,7 +97,8 @@ Item {
         id: content
 
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
+        anchors.left: root.onRight ? parent.left : undefined
+        anchors.right: root.onRight ? undefined : parent.right
 
         asynchronous: true
         active: root.shouldBeActive || root.visible

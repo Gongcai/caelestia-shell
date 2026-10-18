@@ -10,9 +10,10 @@ Item {
 
     required property ShellScreen screen
     required property real borderThickness
+    required property bool onRight
 
     readonly property alias content: content
-    property real offsetScale: x > 0 || content.hasCurrent ? 0 : 1
+    property real offsetScale: content.hasCurrent ? 0 : 1
 
     visible: width > 0 && height > 0
     clip: true
@@ -20,6 +21,8 @@ Item {
     implicitWidth: content.implicitWidth * (1 - offsetScale)
     implicitHeight: content.implicitHeight
 
+    anchors.left: !root.onRight && !content.isDetached ? parent.left : undefined
+    anchors.right: root.onRight && !content.isDetached ? parent.right : undefined
     x: content.isDetached ? (parent.width - content.nonAnimWidth) / 2 : 0
     y: {
         if (content.isDetached)
@@ -43,7 +46,9 @@ Item {
         offsetScale: root.offsetScale
 
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: (-implicitWidth - 5) * root.offsetScale
+        anchors.left: !root.onRight ? parent.left : undefined
+        anchors.right: root.onRight ? parent.right : undefined
+        anchors.leftMargin: !root.onRight ? (-implicitWidth - 5) * root.offsetScale : 0
+        anchors.rightMargin: root.onRight ? (-implicitWidth - 5) * root.offsetScale : 0
     }
 }
