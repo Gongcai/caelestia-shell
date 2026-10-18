@@ -297,10 +297,17 @@ PanelWindow {
         MouseArea {
             id: edgeSensor
             visible: root.effectiveAutohide
-            x: root.vertical ? (root.dockConfig.position === "left" ? root.barOffset : parent.width - root.barOffset - width) : 0
-            y: root.vertical ? 0 : (root.dockConfig.position === "top" ? 0 : parent.height - height)
-            width: root.vertical ? 2 : parent.width
-            height: root.vertical ? parent.height : 2
+            // Only reserve the edge segment occupied by the dock. A full-width
+            // sensor makes every bottom-edge interaction reveal the dock and
+            // competes with drawers and control panels on the same edge.
+            x: root.vertical
+                ? (root.dockConfig.position === "left" ? root.barOffset : parent.width - root.barOffset - width)
+                : root.surfaceBaseX
+            y: root.vertical
+                ? root.surfaceBaseY
+                : (root.dockConfig.position === "top" ? 0 : parent.height - height)
+            width: root.vertical ? 2 : root.surfaceWidth
+            height: root.vertical ? root.surfaceHeight : 2
             hoverEnabled: true
             onEntered: {
                 root.manuallyRevealed = true;
