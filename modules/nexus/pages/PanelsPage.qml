@@ -29,6 +29,13 @@ PageBase {
         }
 
         NavRow {
+            icon: "dock"
+            text: qsTr("Dock")
+            subtext: Config.dock.enabled ? qsTr("Enabled") : qsTr("Disabled")
+            onClicked: root.nState.openSubPage(11)
+        }
+
+        NavRow {
             icon: "apps"
             text: qsTr("Launcher")
             subtext: Config.launcher.enabled ? qsTr("Enabled") : qsTr("Disabled")

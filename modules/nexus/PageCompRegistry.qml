@@ -147,6 +147,9 @@ QtObject {
                 Component {
                     BarClock {}
                 }
+                Component {
+                    DockPanel {}
+                }
             }
         },
         Component {

@@ -9,6 +9,7 @@ import Caelestia.Blobs
 import Caelestia.Config
 import qs.components
 import qs.components.containers
+import qs.components.effects
 import qs.services
 import qs.modules.bar
 import qs.modules.launchpad as Launchpad
@@ -21,6 +22,7 @@ StyledWindow {
     readonly property alias panels: panels
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
+    readonly property var dock: ShellState.componentsFor(screen)?.dock ?? null
 
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property bool hasSpecialWorkspace: (monitor?.lastIpcObject.specialWorkspace?.name.length ?? 0) > 0
@@ -302,6 +304,31 @@ StyledWindow {
             Behavior on extraWidth {
                 Anim {}
             }
+        }
+
+        BlobRect {
+            id: dockBg
+
+            property var dock: root.dock
+
+            group: blobGroup
+            visible: !!dock && dock.dockConfig.enabled && dock.dockConfig.background && dock.itemCount > 0
+            x: dock ? dock.screenSurfaceX : 0
+            y: dock ? dock.screenSurfaceY : 0
+            width: dock ? dock.screenSurfaceWidth : 0
+            height: dock ? dock.screenSurfaceHeight : 0
+            opacity: dock?.revealed ? 1 : 0
+            radius: Tokens.rounding.extraLarge
+            deformScale: (0.1 * Config.appearance.deformScale) / 10000
+
+            Behavior on x { Anim { type: Anim.DefaultEffects } }
+            Behavior on y { Anim { type: Anim.DefaultEffects } }
+            Behavior on opacity { NumberAnimation { duration: dock?.revealed ? 180 : 220; easing.type: Easing.OutCubic } }
+        }
+
+        MaterialSurface {
+            target: dockBg
+            active: dockBg.visible
         }
     }
 
