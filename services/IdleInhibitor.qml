@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.components.containers
 
 Singleton {
     id: root
@@ -24,13 +25,32 @@ Singleton {
         reloadableId: "idleInhibitor"
     }
 
-    IdleInhibitor {
-        enabled: props.enabled
-        window: PanelWindow {
-            implicitWidth: 0
-            implicitHeight: 0
-            color: "transparent"
-            mask: Region {}
+    Variants {
+        model: props.enabled ? Quickshell.screens : []
+
+        Scope {
+            id: screenScope
+
+            required property ShellScreen modelData
+
+            StyledWindow {
+                id: inhibitWindow
+
+                screen: screenScope.modelData
+                name: "idle-inhibitor"
+                anchors.top: true
+                anchors.left: true
+                implicitWidth: 1
+                implicitHeight: 1
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                mask: Region {}
+
+                IdleInhibitor {
+                    window: inhibitWindow
+                }
+            }
         }
     }
 

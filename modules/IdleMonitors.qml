@@ -3,17 +3,17 @@ pragma ComponentBehavior: Bound
 import "lock"
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
+import Quickshell.Wayland as Wayland
 import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.Services
-import qs.services
+import qs.services as Services
 
 Scope {
     id: root
 
     required property Lock lock
-    readonly property bool hasPlayer: Players.list.some(p => p.isPlaying)
+    readonly property bool hasPlayer: Services.Players.list.some(p => p.isPlaying)
     readonly property bool isCharging: !UPower.onBattery
     readonly property bool enabled: {
         if (GlobalConfig.general.idle.inhibitWhenAudio && hasPlayer)
@@ -32,7 +32,7 @@ Scope {
         else if (action === "unlock")
             lock.lock.locked = false;
         else if (typeof action === "string")
-            Hypr.dispatch(Hypr.usingLua && ["dpms off", "dpms on"].includes(action) ? `hl.dsp.dpms({ action = "${action === "dpms off" ? "disable" : "enable"}" })` : action);
+            Services.Hypr.dispatch(Services.Hypr.usingLua && ["dpms off", "dpms on"].includes(action) ? `hl.dsp.dpms({ action = "${action === "dpms off" ? "disable" : "enable"}" })` : action);
         else if (!SessionManager.exec(action))
             Quickshell.execDetached(action);
     }
@@ -57,11 +57,15 @@ Scope {
     Variants {
         model: GlobalConfig.general.idle.timeouts
 
-        IdleMonitor {
+        Wayland.IdleMonitor {
             required property var modelData
 
             enabled: {
                 if (!root.enabled || !(modelData.enabled ?? true))
+                    return false;
+                if (Services.IdleInhibitor.enabled && !root.lock.lock.locked)
+                    return false;
+                if (root.lock.lock.locked && modelData.idleAction === "lock")
                     return false;
                 if (modelData.inhibitWhenAudio && root.hasPlayer)
                     return false;
@@ -70,7 +74,7 @@ Scope {
                 return true;
             }
             timeout: modelData.timeout
-            respectInhibitors: modelData.respectInhibitors ?? true
+            respectInhibitors: (modelData.respectInhibitors ?? true) && !(Services.IdleInhibitor.enabled && root.lock.lock.locked)
             onIsIdleChanged: root.handleIdleAction(isIdle ? modelData.idleAction : modelData.returnAction)
         }
     }
