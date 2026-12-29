@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import "media"
 import QtQuick
 import QtQuick.Layouts
@@ -143,9 +145,20 @@ Item {
                     LyricsAndSelector {
                         Layout.fillHeight: true
                         implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
+                        controlsWidth: drawerControls.implicitWidth + Tokens.spacing.small
+                        controlsHeight: drawerControls.implicitHeight
                         screenState: root.screenState
                     }
                 }
+            }
+
+            LyricsDrawerControls {
+                id: drawerControls
+
+                anchors.top: parent.top
+                anchors.right: parent.right
+                z: 2
+                screenState: root.screenState
             }
         }
     }

@@ -1,0 +1,18 @@
+English-Chinese Vocabulary Dictionaries
+https://github.com/RealKai42/qwerty-learner
+Upstream revision: 7974d9311b600dccd86dfdf7a27a2a64afed8806
+License: GNU General Public License, version 3 (see the repository LICENSE).
+
+The normalized vocabulary datasets in assets/vocabulary/ are derived from
+the upstream word lists under public/dicts/:
+
+- CET4_T.json and CET6_T.json -> cet46.json
+- KaoYan_3_T.json -> kaoyan.json
+- IELTS_3_T.json -> ielts.json
+- TOEFL_3_T.json -> toefl.json
+- GRE_3_T.json -> gre.json
+
+Entries were normalized to the { word, phonetic, trans } format, deduplicated
+by lowercase word within each book, malformed rows were dropped, phonetics
+were wrapped in /.../ when present, and translation lists were cleaned and
+joined with Chinese semicolons for compact display in the vocabulary drawers.

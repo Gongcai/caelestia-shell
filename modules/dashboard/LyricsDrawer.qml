@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import "media"
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -20,6 +21,7 @@ Item {
 
     readonly property bool shouldBeActive: Config.dashboard.enabled && screenState.dashboardLyrics
     readonly property bool expanded: screenState.dashboardLyricsExpanded
+    readonly property bool wordMode: screenState.dashboardLyricsWordMode
     property real sampledPosition
     property int currentLyricIndex: -1
     readonly property string currentLyric: {
@@ -55,6 +57,11 @@ Item {
         currentLyricIndex = Lyrics.hasLyrics ? Lyrics.indexForTime(sampledPosition) : -1;
     }
 
+    onWordModeChanged: {
+        if (wordMode && !Vocabulary.currentWord && !Vocabulary.loading)
+            Vocabulary.nextRandom();
+    }
+
     implicitHeight: expanded ? Math.min(Math.max(420, dashboard.nonAnimHeight), screen.height - Tokens.padding.large * 2) : 40
     visible: offsetScale < 1
     opacity: 1 - offsetScale
@@ -78,6 +85,26 @@ Item {
         triggeredOnStart: true
         repeat: true
         onTriggered: root.updateCurrentLyric()
+    }
+
+    Timer {
+        id: wordTimer
+
+        interval: 60000
+        repeat: true
+        running: root.visible && root.wordMode && Vocabulary.wordCount > 0
+        onTriggered: Vocabulary.nextRandom()
+    }
+
+    Connections {
+        function onWordSwitched(): void {
+            if (wordTimer.running)
+                wordTimer.restart();
+            if (root.wordMode)
+                Qt.callLater(compactLyrics.resetScroll);
+        }
+
+        target: Vocabulary
     }
 
     Connections {
@@ -106,13 +133,32 @@ Item {
         anchors.margins: Tokens.padding.large
         active: root.expanded && root.visible
         visible: active
+        sourceComponent: root.wordMode ? vocabularyPanel : lyricsPanel
+    }
 
-        sourceComponent: ClippingRectangle {
+    Component {
+        id: lyricsPanel
+
+        ClippingRectangle {
             radius: Tokens.rounding.medium
             color: "transparent"
 
             LyricList {
                 anchors.fill: parent
+            }
+        }
+    }
+
+    Component {
+        id: vocabularyPanel
+
+        ClippingRectangle {
+            radius: Tokens.rounding.medium
+            color: "transparent"
+
+            VocabularyPanel {
+                anchors.fill: parent
+                screenState: root.screenState
             }
         }
     }
@@ -153,6 +199,13 @@ Item {
             x: compactLyrics.shouldScroll ? compactLyrics.scrollOffset : (compactLyrics.width - implicitWidth) / 2
             height: parent.height
             text: {
+                if (root.wordMode) {
+                    if (Vocabulary.loading)
+                        return qsTr("Loading vocabulary...");
+                    if (!Vocabulary.currentWord)
+                        return qsTr("No words available");
+                    return Vocabulary.compactText;
+                }
                 if (!Players.active)
                     return qsTr("Nothing playing");
                 if (Lyrics.loading)
@@ -161,7 +214,7 @@ Item {
                     return qsTr("No lyrics found");
                 return root.currentLyric || qsTr("Instrumental");
             }
-            color: Lyrics.hasLyrics ? Colours.palette.m3primary : Colours.palette.m3outline
+            color: (root.wordMode ? Vocabulary.currentWord !== null : Lyrics.hasLyrics) ? Colours.palette.m3primary : Colours.palette.m3outline
             font: Tokens.font.title.medium
             verticalAlignment: Text.AlignVCenter
             opacity: compactLyrics.hovered ? 0 : 1
@@ -182,30 +235,95 @@ Item {
             enabled: compactLyrics.hovered
 
             IconButton {
+                visible: !root.wordMode
                 type: IconButton.Text
                 isRound: true
                 icon: "skip_previous"
                 font: Tokens.font.icon.small
                 disabled: !Players.active?.canGoPrevious
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Previous track")
                 onClicked: Players.active?.previous()
             }
 
             IconButton {
+                visible: !root.wordMode
                 type: IconButton.Tonal
                 isRound: true
                 icon: Players.active?.isPlaying ? "pause" : "play_arrow"
                 font: Tokens.font.icon.small
                 disabled: !Players.active?.canTogglePlaying
+                ToolTip.visible: hovered
+                ToolTip.text: Players.active?.isPlaying ? qsTr("Pause") : qsTr("Play")
                 onClicked: Players.active?.togglePlaying()
             }
 
             IconButton {
+                visible: !root.wordMode
                 type: IconButton.Text
                 isRound: true
                 icon: "skip_next"
                 font: Tokens.font.icon.small
                 disabled: !Players.active?.canGoNext
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Next track")
                 onClicked: Players.active?.next()
+            }
+
+            IconButton {
+                visible: root.wordMode
+                type: IconButton.Text
+                isRound: true
+                icon: "skip_previous"
+                font: Tokens.font.icon.small
+                disabled: Vocabulary.wordCount === 0
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Previous word")
+                onClicked: Vocabulary.previous()
+            }
+
+            IconButton {
+                visible: root.wordMode
+                type: IconButton.Tonal
+                isRound: true
+                icon: "shuffle"
+                font: Tokens.font.icon.small
+                disabled: Vocabulary.wordCount === 0
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Random word")
+                onClicked: Vocabulary.nextRandom()
+            }
+
+            IconButton {
+                visible: root.wordMode
+                type: IconButton.Text
+                isRound: true
+                icon: "skip_next"
+                font: Tokens.font.icon.small
+                disabled: Vocabulary.wordCount === 0
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Next word")
+                onClicked: Vocabulary.next()
+            }
+
+            IconButton {
+                type: IconButton.Text
+                isRound: true
+                icon: root.wordMode ? "lyrics" : "translate"
+                font: Tokens.font.icon.small
+                ToolTip.visible: hovered
+                ToolTip.text: root.wordMode ? qsTr("Switch to lyrics mode") : qsTr("Switch to word mode")
+                onClicked: root.screenState.dashboardLyricsWordMode = !root.wordMode
+            }
+
+            IconButton {
+                type: IconButton.Text
+                isRound: true
+                icon: "close"
+                font: Tokens.font.icon.small
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Close lyrics drawer")
+                onClicked: root.screenState.dashboardLyrics = false
             }
 
             Behavior on opacity {

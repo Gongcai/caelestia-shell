@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Mpris
@@ -12,6 +11,8 @@ Item {
     id: root
 
     required property ScreenState screenState
+    property real controlsWidth: 0
+    property real controlsHeight: 0
 
     ColumnLayout {
         id: layout
@@ -21,8 +22,10 @@ Item {
         spacing: Tokens.spacing.medium
 
         RowLayout {
+            Layout.minimumHeight: root.controlsHeight
+            Layout.rightMargin: root.controlsWidth
             Layout.bottomMargin: -Tokens.spacing.medium
-            spacing: Tokens.spacing.medium
+            spacing: Tokens.spacing.small
             z: 1
 
             MaterialIcon {
@@ -33,44 +36,15 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: qsTr("Lyrics")
                 font: Tokens.font.title.medium
+                elide: Text.ElideRight
             }
 
-            IconButton {
-                type: IconButton.Text
-                isToggle: true
-                isRound: true
-                checked: root.screenState.dashboardLyrics
-                icon: "view_sidebar"
-                ToolTip.visible: hovered
-                ToolTip.text: checked ? qsTr("Hide lyrics drawer") : qsTr("Show lyrics drawer")
-                onClicked: root.screenState.dashboardLyrics = internalChecked
+            LyricsInfo {
+                visible: !root.screenState.dashboardLyricsWordMode
             }
-
-            IconButton {
-                type: IconButton.Text
-                isToggle: true
-                isRound: true
-                checked: root.screenState.dashboardLyricsExpanded
-                icon: "view_agenda"
-                ToolTip.visible: hovered
-                ToolTip.text: checked ? qsTr("Use single-line lyrics") : qsTr("Show full lyrics")
-                onClicked: root.screenState.dashboardLyricsExpanded = internalChecked
-            }
-
-            IconButton {
-                type: IconButton.Text
-                isToggle: true
-                isRound: true
-                checked: root.screenState.dashboardLyricsPinned
-                icon: "push_pin"
-                ToolTip.visible: hovered
-                ToolTip.text: checked ? qsTr("Unpin lyrics") : qsTr("Pin lyrics")
-                onClicked: root.screenState.dashboardLyricsPinned = internalChecked
-            }
-
-            LyricsInfo {}
         }
 
         LyricList {

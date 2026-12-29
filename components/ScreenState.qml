@@ -59,5 +59,6 @@ PersistentProperties {
     property bool dashboardLyrics
     property bool dashboardLyricsPinned
     property bool dashboardLyricsExpanded
+    property bool dashboardLyricsWordMode
     property bool dashboardGithubLogin
 }

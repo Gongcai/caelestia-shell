@@ -2905,9 +2905,115 @@
 <context>
     <name>LyricsAndSelector</name>
     <message>
-        <location filename="../../../../../modules/dashboard/media/LyricsAndSelector.qml" line="+36"/>
+        <location filename="../../../../../modules/dashboard/media/LyricsAndSelector.qml" line="+38"/>
         <source>Lyrics</source>
         <translation>歌词</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>No players</source>
+        <translation>没有玩家</translation>
+    </message>
+</context>
+<context>
+    <name>LyricsDrawer</name>
+    <message>
+        <location filename="../../../../../modules/dashboard/LyricsDrawer.qml" line="+204"/>
+        <source>Loading vocabulary...</source>
+        <translation>正在加载单词...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>No words available</source>
+        <translation>暂无单词</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Nothing playing</source>
+        <translation>当前没有播放媒体</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Loading lyrics...</source>
+        <translation>正在加载歌词...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>No lyrics found</source>
+        <translation>没有找到歌词</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Instrumental</source>
+        <translation>纯音乐</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Previous track</source>
+        <translation>上一首</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Pause</source>
+        <translation>暂停</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Play</source>
+        <translation>播放</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Next track</source>
+        <translation>下一首</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Previous word</source>
+        <translation>上一个单词</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Random word</source>
+        <translation>随机单词</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Next word</source>
+        <translation>下一个单词</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Switch to lyrics mode</source>
+        <translation>切换到歌词模式</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Switch to word mode</source>
+        <translation>切换到单词模式</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Close lyrics drawer</source>
+        <translation>关闭歌词抽屉</translation>
+    </message>
+</context>
+<context>
+    <name>LyricsDrawerControls</name>
+    <message>
+        <location filename="../../../../../modules/dashboard/media/LyricsDrawerControls.qml" line="+39"/>
+        <source>Switch to lyrics mode</source>
+        <translation>切换到歌词模式</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Switch to word mode</source>
+        <translation>切换到单词模式</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Select wordbook</source>
+        <translation>选择词书</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -2938,34 +3044,6 @@
         <location line="+0"/>
         <source>Pin lyrics</source>
         <translation>固定歌词</translation>
-    </message>
-    <message>
-        <location line="+22"/>
-        <source>No players</source>
-        <translation>没有玩家</translation>
-    </message>
-</context>
-<context>
-    <name>LyricsDrawer</name>
-    <message>
-        <location filename="../../../../../modules/dashboard/LyricsDrawer.qml" line="+157"/>
-        <source>Nothing playing</source>
-        <translation>当前没有播放媒体</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Loading lyrics...</source>
-        <translation>正在加载歌词...</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>No lyrics found</source>
-        <translation>没有找到歌词</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Instrumental</source>
-        <translation>纯音乐</translation>
     </message>
 </context>
 <context>
@@ -4843,6 +4921,107 @@ Keyboard layout: %1</source>
     </message>
 </context>
 <context>
+    <name>Vocabulary</name>
+    <message>
+        <location filename="../../../../../services/Vocabulary.qml" line="+15"/>
+        <source>CET-4 + CET-6</source>
+        <translation>四级 + 六级</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>College English core vocabulary</source>
+        <translation>大学英语核心词汇</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Kaoyan</source>
+        <translation>考研</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Postgraduate entrance exam vocabulary</source>
+        <translation>考研核心词汇</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>IELTS</source>
+        <translation>雅思</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Academic and general training vocabulary</source>
+        <translation>雅思核心词汇</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>TOEFL</source>
+        <translation>托福</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>University English vocabulary</source>
+        <translation>托福核心词汇</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>GRE</source>
+        <translation>GRE</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Graduate record exam vocabulary</source>
+        <translation>GRE 核心词汇</translation>
+    </message>
+</context>
+<context>
+    <name>VocabularyPanel</name>
+    <message>
+        <location filename="../../../../../modules/dashboard/media/VocabularyPanel.qml" line="+42"/>
+        <source>Vocabulary</source>
+        <translation>词书</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>%1 words</source>
+        <translation>%1 词</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Switch to lyrics mode</source>
+        <translation>切换到歌词模式</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Loading vocabulary...</source>
+        <translation>正在加载单词...</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No words available</source>
+        <translation>暂无单词</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Previous</source>
+        <translation>上一个</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Random</source>
+        <translation>随机</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Next</source>
+        <translation>下一个</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Recent words</source>
+        <translation>最近学习</translation>
+    </message>
+</context>
+<context>
     <name>Wallpaper</name>
     <message>
         <location filename="../../../../../modules/background/Wallpaper.qml" line="+61"/>
@@ -5285,6 +5464,14 @@ Keyboard layout: %1</source>
         <location line="+105"/>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>WordbookMenu</name>
+    <message>
+        <location filename="../../../../../modules/dashboard/media/WordbookMenu.qml" line="+32"/>
+        <source>%1 · %2 words</source>
+        <translation>%1 · %2 词</translation>
     </message>
 </context>
 <context>
