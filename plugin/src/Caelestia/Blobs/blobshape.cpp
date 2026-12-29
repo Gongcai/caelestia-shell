@@ -165,7 +165,8 @@ void BlobShape::updatePolish() {
     QVector<BlobShape*> rectShapes;
     rectShapes.reserve(m_group->shapes().size());
 
-    for (BlobShape* other : m_group->shapes()) {
+    for (qsizetype otherIndex = 0; otherIndex < m_group->shapes().size(); ++otherIndex) {
+        BlobShape* other = m_group->shapes()[otherIndex];
         if (other->isInvertedRect())
             continue;
 
@@ -193,7 +194,7 @@ void BlobShape::updatePolish() {
 
         if (include) {
             if (other == this)
-                m_cachedMyIndex = static_cast<int>(m_cachedRects.size());
+                m_cachedMyIndex = static_cast<int>(otherIndex);
 
             const QMatrix4x4& dm = other->m_deformMatrix;
             const float a = dm(0, 0), b = dm(1, 0);
@@ -224,6 +225,7 @@ void BlobShape::updatePolish() {
             // Pre-compute screen-space AABB half-extents
             r.screenHalfX = std::abs(a) * r.hw + std::abs(c) * r.hh;
             r.screenHalfY = std::abs(b) * r.hw + std::abs(d) * r.hh;
+            r.groupIndex = static_cast<int>(otherIndex);
 
             m_cachedRects.append(r);
             rectShapes.append(other);

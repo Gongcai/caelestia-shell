@@ -86,7 +86,7 @@ void main() {
         vec4 rect = rectData[i * 5];         // cx, cy, hw, hh
         vec4 props = rectData[i * 5 + 1];    // excludeMask(int bits), offsetX, offsetY, minEig
         vec4 invDm = rectData[i * 5 + 2];    // inverse deform matrix
-        vec4 sh = rectData[i * 5 + 3];       // screenHalfX, screenHalfY, 0, 0
+        vec4 sh = rectData[i * 5 + 3];       // screenHalfX, screenHalfY, groupIndex, 0
         vec4 radii = rectData[i * 5 + 4];    // effective per-corner radii (tr, br, bl, tl)
 
         // Offset center for asymmetric deformation
@@ -155,7 +155,7 @@ void main() {
         dArr[i] = d;
         if (d < smoothFactor && d < minDist) {
             minDist = d;
-            owner = i;
+            owner = int(sh.z);
         }
     }
 
@@ -236,12 +236,14 @@ void main() {
             float leftZone = 1.0 - smoothstep(innerLeft, innerLeft + smoothFactor, pixel.x);
             float rightZone = smoothstep(innerRight - smoothFactor, innerRight, pixel.x);
 
-            float s = smoothFactor * 2.0;
+            float s = max(smoothFactor * 2.0, 0.001);
+            // GLSL leaves smoothstep undefined when edge0 >= edge1. Express the
+            // descending lateral falloff as the inverse of an ascending curve.
             float sink = max(
-                max(topPen * smoothstep(s, 0.0, hLat) * topZone,
-                    botPen * smoothstep(s, 0.0, hLat) * botZone),
-                max(leftPen * smoothstep(s, 0.0, vLat) * leftZone,
-                    rightPen * smoothstep(s, 0.0, vLat) * rightZone)
+                max(topPen * (1.0 - smoothstep(0.0, s, hLat)) * topZone,
+                    botPen * (1.0 - smoothstep(0.0, s, hLat)) * botZone),
+                max(leftPen * (1.0 - smoothstep(0.0, s, vLat)) * leftZone,
+                    rightPen * (1.0 - smoothstep(0.0, s, vLat)) * rightZone)
             );
             sinkValue = max(sinkValue, sink);
         }
@@ -265,11 +267,13 @@ void main() {
         }
     }
 
-    // Each renderer only outputs pixels it owns, but allow rendering
-    // blend zones to prevent gaps (mergedSdf < smoothFactor means in blend)
+    // Every renderer computes the same merged SDF, but only the nearest shape
+    // writes each pixel. Rendering the whole blend zone from every participating
+    // quad alpha-composites the same translucent surface repeatedly, darkening
+    // joins and making them flicker as animated bounds cross pixel centers.
     // myIndex == -1: inverted rect renders border-owned pixels
-    // myIndex >= 0: individual rect renders its owned pixels
-    if (owner != myIndex && mergedSdf > smoothFactor)
+    // myIndex >= 0: stable BlobGroup index of the owning rect
+    if (owner != myIndex)
         discard;
 
     float fw = fwidth(mergedSdf);
