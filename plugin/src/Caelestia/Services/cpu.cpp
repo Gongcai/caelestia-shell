@@ -2,6 +2,8 @@
 
 #include "sensorslib.hpp"
 
+#include <QtConcurrent/qtconcurrentrun.h>
+
 #include <cmath>
 #include <qfile.h>
 #include <qregularexpression.h>
@@ -11,6 +13,14 @@ namespace caelestia::services {
 Cpu::Cpu(QObject* parent)
     : TickingService(parent) {
     readNameOnce();
+    QObject::connect(&m_temperatureWatcher, &QFutureWatcher<std::optional<double>>::finished, this, [this] {
+        m_temperaturePending = false;
+        const qreal newTemp = m_temperatureWatcher.result().value_or(0.0);
+        if (std::abs(newTemp - m_temperature) > 0.05) {
+            m_temperature = newTemp;
+            emit temperatureChanged();
+        }
+    });
 }
 
 QString Cpu::name() const {
@@ -95,12 +105,12 @@ void Cpu::refreshPercentage() {
 }
 
 void Cpu::refreshTemperature() {
-    const auto t = sensorslib::cpuPackageTemp();
-    const qreal newTemp = t.value_or(0.0);
-    if (std::abs(newTemp - m_temperature) > 0.05) {
-        m_temperature = newTemp;
-        emit temperatureChanged();
+    if (m_temperaturePending) {
+        return;
     }
+
+    m_temperaturePending = true;
+    m_temperatureWatcher.setFuture(QtConcurrent::run(&sensorslib::cpuPackageTemp));
 }
 
 QString Cpu::cleanName(QString s) {

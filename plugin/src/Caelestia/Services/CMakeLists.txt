@@ -21,6 +21,7 @@ qml_module(caelestia-services
         sessionmanager.cpp
         kdeconnect.cpp
     LIBRARIES
+        Qt::Concurrent
         Qt::DBus
         PkgConfig::Pipewire
         PkgConfig::Aubio

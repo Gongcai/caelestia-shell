@@ -1,5 +1,7 @@
 #include "storage.hpp"
 
+#include <QtConcurrent/qtconcurrentrun.h>
+
 #include <algorithm>
 #include <cmath>
 #include <qdir.h>
@@ -98,7 +100,12 @@ QStringList resolveByDevt(uint major, uint minor, int depth) {
 } // namespace
 
 Storage::Storage(QObject* parent)
-    : TickingService(parent) {}
+    : TickingService(parent) {
+    QObject::connect(&m_scanWatcher, &QFutureWatcher<QList<DiskSnapshot>>::finished, this, [this] {
+        m_scanPending = false;
+        applyDisks(m_scanWatcher.result());
+    });
+}
 
 qreal Storage::percentage() const {
     qreal totalUsed = 0.0;
@@ -203,8 +210,7 @@ QStringList Storage::resolveToPhysicalDisks(const QString& devicePath) {
     return resolveByDevt(major(st.st_rdev), minor(st.st_rdev));
 }
 
-void Storage::tick() {
-    const qreal prevPercentage = percentage();
+QList<Storage::DiskSnapshot> Storage::collectDisks() {
     QHash<QString, Accum> byDisk;
 
     // Multiple mounts can share a single backing filesystem (btrfs subvolumes,
@@ -276,6 +282,24 @@ void Storage::tick() {
         }
     }
 
+    QList<DiskSnapshot> snapshots;
+    snapshots.reserve(byDisk.size());
+    for (auto it = byDisk.constBegin(); it != byDisk.constEnd(); ++it) {
+        snapshots.append({ it.key(), it.value().usedBytes, it.value().totalBytes, it.value().hasRoot });
+    }
+
+    std::sort(snapshots.begin(), snapshots.end(), [](const DiskSnapshot& a, const DiskSnapshot& b) {
+        if (a.hasRoot != b.hasRoot) {
+            return a.hasRoot;
+        }
+        return a.mount < b.mount;
+    });
+
+    return snapshots;
+}
+
+void Storage::applyDisks(const QList<DiskSnapshot>& snapshots) {
+    const qreal prevPercentage = percentage();
     QHash<QString, DiskInfo*> existing;
     existing.reserve(m_disks.size());
     for (DiskInfo* d : std::as_const(m_disks)) {
@@ -283,22 +307,15 @@ void Storage::tick() {
     }
 
     QList<DiskInfo*> next;
-    next.reserve(byDisk.size());
-    for (auto it = byDisk.constBegin(); it != byDisk.constEnd(); ++it) {
-        if (DiskInfo* survivor = existing.take(it.key())) {
-            survivor->update(it.value().usedBytes, it.value().totalBytes, it.value().hasRoot);
+    next.reserve(snapshots.size());
+    for (const DiskSnapshot& snapshot : snapshots) {
+        if (DiskInfo* survivor = existing.take(snapshot.mount)) {
+            survivor->update(snapshot.usedBytes, snapshot.totalBytes, snapshot.hasRoot);
             next.append(survivor);
         } else {
-            next.append(new DiskInfo(it.key(), it.value().usedBytes, it.value().totalBytes, it.value().hasRoot, this));
+            next.append(new DiskInfo(snapshot.mount, snapshot.usedBytes, snapshot.totalBytes, snapshot.hasRoot, this));
         }
     }
-
-    std::sort(next.begin(), next.end(), [](const DiskInfo* a, const DiskInfo* b) {
-        if (a->hasRoot() != b->hasRoot()) {
-            return a->hasRoot();
-        }
-        return a->mount() < b->mount();
-    });
 
     bool manualCleared = false;
     if (DiskInfo* m = m_manualPrimaryDisk.data(); m && existing.contains(m->mount())) {
@@ -325,6 +342,15 @@ void Storage::tick() {
     if (primaryDisk() != prevPrimary) {
         emit primaryDiskChanged();
     }
+}
+
+void Storage::tick() {
+    if (m_scanPending) {
+        return;
+    }
+
+    m_scanPending = true;
+    m_scanWatcher.setFuture(QtConcurrent::run(&Storage::collectDisks));
 }
 
 } // namespace caelestia::services

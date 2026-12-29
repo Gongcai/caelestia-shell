@@ -2,7 +2,10 @@
 
 #include "tickingservice.hpp"
 
+#include <qfuturewatcher.h>
 #include <qqmlintegration.h>
+
+#include <optional>
 
 namespace caelestia::services {
 
@@ -43,6 +46,8 @@ private:
     quint64 m_lastIdle = 0;
     quint64 m_lastTotal = 0;
     bool m_nameLoaded = false;
+    bool m_temperaturePending = false;
+    QFutureWatcher<std::optional<double>> m_temperatureWatcher;
 };
 
 } // namespace caelestia::services

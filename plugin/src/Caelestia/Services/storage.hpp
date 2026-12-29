@@ -4,6 +4,8 @@
 #include "tickingservice.hpp"
 
 #include <qbytearrayview.h>
+#include <qfuturewatcher.h>
+#include <qlist.h>
 #include <qqmlintegration.h>
 #include <qqmllist.h>
 #include <qvariant.h>
@@ -40,6 +42,15 @@ protected:
     void tick() override;
 
 private:
+    struct DiskSnapshot {
+        QString mount;
+        quint64 usedBytes = 0;
+        quint64 totalBytes = 0;
+        bool hasRoot = false;
+    };
+
+    [[nodiscard]] static QList<DiskSnapshot> collectDisks();
+    void applyDisks(const QList<DiskSnapshot>& snapshots);
     [[nodiscard]] static QStringList resolveToPhysicalDisks(const QString& devicePath);
     [[nodiscard]] static bool isPseudoFs(QByteArrayView fsType);
     [[nodiscard]] static bool sameOrder(const QList<DiskInfo*>& a, const QList<DiskInfo*>& b);
@@ -49,6 +60,8 @@ private:
 
     QList<DiskInfo*> m_disks;
     QPointer<DiskInfo> m_manualPrimaryDisk;
+    bool m_scanPending = false;
+    QFutureWatcher<QList<DiskSnapshot>> m_scanWatcher;
 };
 
 } // namespace caelestia::services

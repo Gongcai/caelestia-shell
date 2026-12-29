@@ -4,6 +4,8 @@
 #include "../Config/serviceconfig.hpp"
 #include "sensorslib.hpp"
 
+#include <QtConcurrent/qtconcurrentrun.h>
+
 #include <qdir.h>
 #include <qdiriterator.h>
 #include <qfile.h>
@@ -128,6 +130,19 @@ constexpr int kFirstGenericSource = 1;
 
 Gpu::Gpu(QObject* parent)
     : TickingService(parent) {
+    QObject::connect(&m_temperatureWatcher, &QFutureWatcher<std::optional<double>>::finished, this, [this] {
+        m_temperaturePending = false;
+        if (m_type != Generic) {
+            return;
+        }
+
+        const qreal newTemp = m_temperatureWatcher.result().value_or(0.0);
+        if (std::abs(newTemp - m_temperature) > 0.05) {
+            m_temperature = newTemp;
+            emit temperatureChanged();
+        }
+    });
+
     m_busyFiles = gpuBusyFiles();
 
     auto* svc = caelestia::config::GlobalConfig::instance()->services();
@@ -332,12 +347,12 @@ void Gpu::startNvidiaUsage() {
 }
 
 void Gpu::readGpuTemperature() {
-    const auto t = sensorslib::gpuPciAverageTemp();
-    const qreal newTemp = t.value_or(0.0);
-    if (std::abs(newTemp - m_temperature) > 0.05) {
-        m_temperature = newTemp;
-        emit temperatureChanged();
+    if (m_temperaturePending) {
+        return;
     }
+
+    m_temperaturePending = true;
+    m_temperatureWatcher.setFuture(QtConcurrent::run(&sensorslib::gpuPciAverageTemp));
 }
 
 void Gpu::resetUsage() {

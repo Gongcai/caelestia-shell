@@ -16,6 +16,7 @@ namespace {
 
 std::atomic<bool> g_initOk{ false };
 std::once_flag g_initFlag;
+std::mutex g_sensorsMutex;
 
 void doInit() {
     if (sensors_init(nullptr) != 0) {
@@ -69,6 +70,7 @@ void ensureInit() {
 }
 
 std::optional<double> cpuPackageTemp() {
+    const std::lock_guard lock(g_sensorsMutex);
     ensureInit();
     if (!g_initOk.load(std::memory_order_acquire)) {
         return std::nullopt;
@@ -105,6 +107,7 @@ std::optional<double> cpuPackageTemp() {
 }
 
 std::optional<double> gpuPciAverageTemp() {
+    const std::lock_guard lock(g_sensorsMutex);
     ensureInit();
     if (!g_initOk.load(std::memory_order_acquire)) {
         return std::nullopt;

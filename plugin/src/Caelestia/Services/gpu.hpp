@@ -2,9 +2,12 @@
 
 #include "tickingservice.hpp"
 
+#include <qfuturewatcher.h>
 #include <qprocess.h>
 #include <qqmlintegration.h>
 #include <qstringlist.h>
+
+#include <optional>
 
 namespace caelestia::services {
 
@@ -85,6 +88,8 @@ private:
     // Bumped per resolution so callbacks from a superseded probe are dropped
     int m_generation = 0;
     bool m_nvidiaQuerying = false;
+    bool m_temperaturePending = false;
+    QFutureWatcher<std::optional<double>> m_temperatureWatcher;
 };
 
 } // namespace caelestia::services
