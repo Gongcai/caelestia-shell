@@ -9,7 +9,7 @@ import qs.services
 import qs.modules.background.widgets
 
 Variants {
-    model: Screens.screens.filter(s => GlobalConfig.forScreen(s.name).background.enabled)
+    model: GameMode.enabled ? [] : Screens.screens.filter(s => GlobalConfig.forScreen(s.name).background.enabled)
 
     StyledWindow {
         id: win
@@ -78,7 +78,7 @@ Variants {
                 asynchronous: true
 
                 anchors.fill: parent
-                active: Config.background.wallpaperEnabled
+                active: Config.background.wallpaperEnabled && !GameMode.enabled
 
                 sourceComponent: Wallpapers.isVideoPath(win.effectiveWallpaper) ? videoWallpaperComponent : imageWallpaperComponent
             }

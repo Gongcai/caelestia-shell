@@ -39,7 +39,7 @@ Item {
     Process {
         id: psProc
 
-        running: true
+        running: root.visible && !GameMode.enabled
         command: ["sh", "-c", "ps -eo rss,args --sort=-rss --no-headers | head -5"]
         stdout: StdioCollector {
             onStreamFinished: root.processes = root.parsePs(text)
@@ -48,7 +48,7 @@ Item {
 
     Timer {
         interval: 3000
-        running: true
+        running: root.visible && !GameMode.enabled
         repeat: true
         onTriggered: psProc.running = true
     }

@@ -196,7 +196,7 @@ StyledWindow {
         anchors.fill: parent
         visible: !root.screenState.launchpad
         opacity: Colours.transparency.enabled ? 0.14 : 1
-        layer.enabled: true
+        layer.enabled: opacity < 1
 
         BlobGroup {
             id: blobGroup
@@ -312,12 +312,12 @@ StyledWindow {
             property var dock: root.dock
 
             group: blobGroup
-            visible: !!dock && dock.dockConfig.enabled && dock.dockConfig.background && dock.itemCount > 0
+            visible: !!dock && dock.visible && dock.dockConfig.enabled && dock.dockConfig.background && dock.itemCount > 0
             x: dock ? dock.screenSurfaceX : 0
             y: dock ? dock.screenSurfaceY : 0
             width: dock ? dock.screenSurfaceWidth : 0
             height: dock ? dock.screenSurfaceHeight : 0
-            opacity: dock?.revealed ? 1 : 0
+            opacity: dock?.visible && dock?.revealed ? 1 : 0
             radius: Tokens.rounding.extraLarge
             deformScale: (0.1 * Config.appearance.deformScale) / 10000
 

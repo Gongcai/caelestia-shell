@@ -9,7 +9,7 @@ import Quickshell
 import qs.services
 
 Variants {
-    model: Screens.screens
+    model: GameMode.enabled ? [] : Screens.screens
 
     Scope {
         required property ShellScreen modelData
